@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# file besar, jangan di-upload
+checkpoints/*
+datasets/*
+outputs/*
+pretrained/*
+
+# tapi folder tetap dipertahankan lewat .gitkeep
+!checkpoints/.gitkeep
+!datasets/.gitkeep
+!outputs/.gitkeep
+!pretrained/.gitkeep
