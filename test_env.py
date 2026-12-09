@@ -39,3 +39,6 @@ else:
     print("WARNING: CUDA is not available!")
 
 print("\nEnvironment verification completed.")
+
+
+
