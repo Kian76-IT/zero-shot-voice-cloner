@@ -51,7 +51,6 @@ data/
 # ==================================
 checkpoints/
 pretrained/
-models/
 *.pt
 *.pth
 *.ckpt
