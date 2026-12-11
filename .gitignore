@@ -1,17 +1,87 @@
-venv/
-.venv/
+cat > .gitignore <<'EOF'
+# ==================================
+# Python
+# ==================================
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ==================================
+# Virtual Environment
+# ==================================
+.venv/
+venv/
+env/
+ENV/
+conda-env/
+
+# ==================================
+# IDE and Editor
+# ==================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ==================================
+# Environment and Secrets
+# ==================================
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 
-# file besar, jangan di-upload
-checkpoints/*
-datasets/*
-outputs/*
-pretrained/*
+# ==================================
+# Dataset and Audio
+# ==================================
+datasets/
+data/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
 
-# tapi folder tetap dipertahankan lewat .gitkeep
-!checkpoints/.gitkeep
-!datasets/.gitkeep
-!outputs/.gitkeep
-!pretrained/.gitkeep
+# ==================================
+# Model Checkpoints and Weights
+# ==================================
+checkpoints/
+pretrained/
+models/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# ==================================
+# Preprocessing Cache
+# ==================================
+cache/
+caches/
+embeddings/
+*.npz
+*.npy
+
+# ==================================
+# Training Outputs
+# ==================================
+logs/
+runs/
+outputs/
+tensorboard/
+wandb/
+
+# ==================================
+# Temporary Files
+# ==================================
+*.tmp
+*.log
+*.bak
+.DS_Store
+Thumbs.db
+EOF

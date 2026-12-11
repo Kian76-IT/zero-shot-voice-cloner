@@ -1,0 +1,33 @@
+
+audio:
+  input_sample_rate: 24000
+  target_sample_rate: 22050
+  channels: 1
+  normalize_peak: false
+  trim_silence: false
+
+hubert:
+  model_name: facebook/hubert-base-ls960
+  layer: 9
+  output_dim: 768
+
+speaker:
+  model_name: xtts_v2
+  output_dim: 512
+
+mel:
+  sample_rate: 22050
+  n_fft: 1024
+  win_length: 1024
+  hop_length: 256
+  n_mels: 80
+  f_min: 0
+  f_max: 8000
+
+f0:
+  output_dim: 2
+
+cache:
+  format: npz
+  content_dtype: float16
+  feature_dtype: float32
