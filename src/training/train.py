@@ -431,7 +431,7 @@ def main():
 
     hubert = load_hubert(device)
 
-    speaker_encoder,load_xtts_speaker_encoder(device) = load_xtts_speaker_encoder(device)
+    speaker_encoder, speaker_mel_stats = load_xtts_speaker_encoder(device)
 
     vocoder, vocoder_generator = load_vocoder(device)
 
