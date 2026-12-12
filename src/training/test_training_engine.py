@@ -4,7 +4,7 @@ import shutil
 import torch
 import torch.nn as nn
 
-from src.training.trainer import Trainer
+from src.training.model_trainer import Trainer
 
 
 # ============================================================

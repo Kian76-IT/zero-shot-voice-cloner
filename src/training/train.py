@@ -23,7 +23,7 @@ from src.losses.content import ContentConsistencyLoss
 from src.losses.speaker import SpeakerConsistencyLoss
 from src.losses.adversarial import AdversarialLoss
 
-from src.training.trainer import Trainer
+from src.training.model_trainer import Trainer
 from src.training.train_step import VoiceConversionTrainStep
 from src.training.speaker_sampler import TargetSpeakerSampler
 
