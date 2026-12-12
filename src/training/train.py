@@ -135,7 +135,7 @@ def load_vocoder(device):
     vocoder_dir = Path("pretrained/hifigan_libritts")
 
     vocoder = HIFIGAN.from_hparams(
-        source=str(vocoder_dir),
+        source="speechbrain/tts-hifigan-libritts-22050Hz",
         savedir=str(vocoder_dir),
     )
 
@@ -153,9 +153,13 @@ def load_vocoder(device):
 
     print("HiFi-GAN loaded.")
     print(f"Generator device: {next(generator.parameters()).device}")
-    print(f"Trainable parameters: {sum(p.numel() for p in generator.parameters() if p.requires_grad)}")
+    print(
+        f"Trainable parameters: "
+        f"{sum(p.numel() for p in generator.parameters() if p.requires_grad)}"
+    )
 
     return vocoder, vocoder_generator
+
 
 
 # ============================================================
