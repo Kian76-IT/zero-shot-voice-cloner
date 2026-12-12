@@ -1,91 +1,85 @@
-from __future__ import annotations
 
-import numpy as np
 import torch
-from TTS.api import TTS
+import torch.nn as nn
+import torch.nn.functional as F
+
+from TTS.tts.layers.xtts.mel_processing import wav_to_mel_cloning
 
 
-class XTTSpeakerEncoder:
-    """
-    Speaker embedding extractor menggunakan speaker encoder XTTS-v2.
-
-    Output:
-        Speaker embedding dengan shape (512,)
-    """
+class SpeakerConsistencyLoss(nn.Module):
 
     def __init__(
         self,
-        model_name: str = "tts_models/multilingual/multi-dataset/xtts_v2",
-        use_cuda: bool | None = None,
+        speaker_encoder,
+        mel_stats,
+        sample_rate=22050,
     ):
-        if use_cuda is None:
-            use_cuda = torch.cuda.is_available()
+        super().__init__()
 
-        self.device = "cuda" if use_cuda and torch.cuda.is_available() else "cpu"
+        self.speaker_encoder = speaker_encoder
+        self.sample_rate = sample_rate
 
-        print(f"Loading XTTS-v2 model...")
-        print(f"Device: {self.device}")
-
-        # Download model otomatis pada penggunaan pertama.
-        self.tts = TTS(
-            model_name=model_name,
-            progress_bar=True,
-            gpu=(self.device == "cuda"),
+        self.register_buffer(
+            "mel_stats",
+            mel_stats.detach().clone(),
+            persistent=False,
         )
 
-        # Ambil model XTTS dari TTS Synthesizer.
-        self.model = self.tts.synthesizer.tts_model
-        self.model.eval()
+        for parameter in self.speaker_encoder.parameters():
+            parameter.requires_grad = False
 
-        print("XTTS-v2 successfully loaded.")
+        self.speaker_encoder.eval()
 
-    @torch.inference_mode()
-    def extract(self, waveform: np.ndarray, sample_rate: int = 22050) -> np.ndarray:
-        """
-        Menghasilkan speaker embedding dari waveform mono.
+    def train(self, mode=True):
+        super().train(mode)
+        self.speaker_encoder.eval()
+        return self
 
-        Args:
-            waveform: Audio mono berbentuk (samples,)
-            sample_rate: Sample rate waveform.
+    def forward(self, converted_waveform, target_speaker):
 
-        Returns:
-            numpy array float32 dengan shape (512,)
-        """
-
-        waveform = np.asarray(waveform, dtype=np.float32)
-
-        if waveform.ndim != 1:
-            raise ValueError("Waveform harus berupa audio mono 1D.")
-
-        if waveform.size == 0:
-            raise ValueError("Waveform kosong.")
-
-        if not np.isfinite(waveform).all():
-            raise ValueError("Waveform mengandung NaN atau Inf.")
-
-        if sample_rate <= 0:
-            raise ValueError("Sample rate harus lebih besar dari 0.")
-
-        # XTTS menerima audio dengan shape [batch, samples].
-        audio_tensor = torch.from_numpy(waveform).unsqueeze(0)
-
-        # Method XTTS akan melakukan resampling internal ke 16 kHz.
-        embedding = self.model.get_speaker_embedding(
-            audio_tensor,
-            sr=sample_rate,
-        )
-
-        # Output XTTS umumnya [1, 512, 1].
-        embedding = embedding.squeeze(0).squeeze(-1)
-
-        embedding = embedding.detach().cpu().numpy().astype(np.float32)
-
-        if embedding.shape != (512,):
+        if converted_waveform.ndim != 3:
             raise ValueError(
-                f"Dimensi speaker embedding tidak sesuai: {embedding.shape}"
+                "converted_waveform must be [B, 1, T]"
             )
 
-        if not np.isfinite(embedding).all():
-            raise ValueError("Speaker embedding mengandung NaN atau Inf.")
+        if converted_waveform.shape[1] != 1:
+            raise ValueError("Audio must be mono.")
 
-        return embedding
+        if target_speaker.ndim != 2:
+            raise ValueError("target_speaker must be [B, 512]")
+
+        if target_speaker.shape[1] != 512:
+            raise ValueError("Speaker embedding must have 512 dimensions.")
+
+        if converted_waveform.shape[0] != target_speaker.shape[0]:
+            raise ValueError("Batch size mismatch.")
+
+        waveform = converted_waveform.float()
+
+        if not torch.isfinite(waveform).all():
+            raise ValueError("Waveform contains NaN or Inf.")
+
+        # Gunakan preprocessing mel XTTS yang sama
+        # dengan preprocessing embedding target.
+        mel = wav_to_mel_cloning(
+            waveform,
+            self.mel_stats,
+        )
+
+        # Jangan menggunakan torch.no_grad().
+        # Gradient harus mengalir kembali ke generator.
+        converted_embedding = self.speaker_encoder(
+            mel,
+            l2_norm=True,
+        )
+
+        target_speaker = target_speaker.detach()
+
+        similarity = F.cosine_similarity(
+            converted_embedding,
+            target_speaker,
+            dim=1,
+            eps=1e-8,
+        )
+
+        return 1.0 - similarity.mean()

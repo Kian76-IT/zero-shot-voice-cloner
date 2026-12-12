@@ -40,7 +40,7 @@ XTTS_MODEL = (
 
 VOCODER_DIR = Path("pretrained/hifigan_libritts")
 
-CHECKPOINT_DIR = Path("checkpoints/voice_conversion")
+CHECKPOINT_DIR = Path("checkpoints/voice_conversion_v2")
 
 SAMPLE_RATE = 22050
 HUBERT_SAMPLE_RATE = 16000
@@ -100,28 +100,23 @@ def load_xtts_speaker_encoder(device):
         .speaker_encoder
     )
 
+    speaker_mel_stats = (
+        xtts.synthesizer
+        .tts_model
+        .mel_stats
+    )
+
     speaker_encoder = speaker_encoder.to(device)
     speaker_encoder.eval()
 
     for parameter in speaker_encoder.parameters():
         parameter.requires_grad_(False)
 
-    trainable = sum(
-        p.numel()
-        for p in speaker_encoder.parameters()
-        if p.requires_grad
-    )
-
-    assert trainable == 0
+    speaker_mel_stats = speaker_mel_stats.to(device)
 
     print("XTTS Speaker Encoder loaded.")
-    print(f"Trainable parameters: {trainable}")
 
-    # Keep only the speaker encoder reference.
-    del xtts
-    gc.collect()
-
-    return speaker_encoder
+    return speaker_encoder, speaker_mel_stats
 
 
 # ============================================================
@@ -436,7 +431,7 @@ def main():
 
     hubert = load_hubert(device)
 
-    speaker_encoder = load_xtts_speaker_encoder(device)
+    speaker_encoder,load_xtts_speaker_encoder(device) = load_xtts_speaker_encoder(device)
 
     vocoder, vocoder_generator = load_vocoder(device)
 
@@ -454,8 +449,8 @@ def main():
 
     speaker_loss = SpeakerConsistencyLoss(
         speaker_encoder=speaker_encoder,
-        source_sample_rate=SAMPLE_RATE,
-        encoder_sample_rate=HUBERT_SAMPLE_RATE,
+        mel_stats=speaker_mel_stats,
+        sample_rate=SAMPLE_RATE,
     ).to(device)
 
     adversarial_loss = AdversarialLoss()
