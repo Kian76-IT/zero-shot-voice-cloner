@@ -453,9 +453,10 @@ def main():
 
     speaker_loss = SpeakerConsistencyLoss(
         speaker_encoder=speaker_encoder,
-        mel_stats=speaker_mel_stats,
-        sample_rate=SAMPLE_RATE,
+        source_sample_rate=SAMPLE_RATE,
+        encoder_sample_rate=16000,
     ).to(device)
+    
 
     adversarial_loss = AdversarialLoss()
 
